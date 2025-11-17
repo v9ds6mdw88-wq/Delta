@@ -1,0 +1,174 @@
+-- emsscripts Block Script with Rainbow Border Watermark & Draggable Tab
+-- By v9ds6mdw88-wq
+
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+
+-- Rainbow border vars
+local runService = game:GetService("RunService")
+local borderParts = {}
+local borderThickness = 4
+local rainbowSpeed = 2
+
+-- Create GUI
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Parent = game:GetService("CoreGui")
+ScreenGui.Name = "emsscriptsBlockPanel"
+
+local Frame = Instance.new("Frame")
+Frame.Parent = ScreenGui
+Frame.Size = UDim2.new(0, 350, 0, 400)
+Frame.Position = UDim2.new(0.5, -175, 0.1, 0)
+Frame.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+Frame.BorderSizePixel = 0
+
+-- Make Frame draggable
+Frame.Active = true
+Frame.Draggable = true -- Makes frame draggable
+
+-- Create rainbow border
+local function createRainbowBorder()
+    for _,v in pairs(borderParts) do v:Destroy() end
+    table.clear(borderParts)
+    -- Top
+    local top = Instance.new("Frame", Frame)
+    top.Size = UDim2.new(1, 0, 0, borderThickness)
+    top.Position = UDim2.new(0, 0, 0, 0)
+    top.BackgroundColor3 = Color3.fromRGB(255,0,0)
+    top.BorderSizePixel = 0
+    table.insert(borderParts, top)
+    -- Bottom
+    local bottom = Instance.new("Frame", Frame)
+    bottom.Size = UDim2.new(1, 0, 0, borderThickness)
+    bottom.Position = UDim2.new(0, 0, 1, -borderThickness)
+    bottom.BackgroundColor3 = Color3.fromRGB(255,0,0)
+    bottom.BorderSizePixel = 0
+    table.insert(borderParts, bottom)
+    -- Left
+    local left = Instance.new("Frame", Frame)
+    left.Size = UDim2.new(0, borderThickness, 1, 0)
+    left.Position = UDim2.new(0, 0, 0, 0)
+    left.BackgroundColor3 = Color3.fromRGB(255,0,0)
+    left.BorderSizePixel = 0
+    table.insert(borderParts, left)
+    -- Right
+    local right = Instance.new("Frame", Frame)
+    right.Size = UDim2.new(0, borderThickness, 1, 0)
+    right.Position = UDim2.new(1, -borderThickness, 0, 0)
+    right.BackgroundColor3 = Color3.fromRGB(255,0,0)
+    right.BorderSizePixel = 0
+    table.insert(borderParts, right)
+end
+createRainbowBorder()
+
+-- Animate rainbow border
+runService.RenderStepped:Connect(function()
+    local now = tick()*rainbowSpeed
+    for i,part in pairs(borderParts) do
+        local h = (now+i*0.25)%1
+        part.BackgroundColor3 = Color3.fromHSV(h,1,1)
+    end
+end)
+
+-- Title Watermark
+local Title = Instance.new("TextLabel")
+Title.Parent = Frame
+Title.Size = UDim2.new(1, 0, 0, 40)
+Title.Position = UDim2.new(0, 0, 0, 0)
+Title.BackgroundTransparency = 1
+Title.Text = "emsscripts"
+Title.TextColor3 = Color3.fromRGB(255,255,255)
+Title.Font = Enum.Font.SciFi
+Title.TextSize = 27
+Title.TextStrokeTransparency = 0.2
+
+-- List Panel
+local ListFrame = Instance.new("ScrollingFrame")
+ListFrame.Parent = Frame
+ListFrame.Size = UDim2.new(1, 0, 1, -40)
+ListFrame.Position = UDim2.new(0, 0, 0, 40)
+ListFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
+ListFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+ListFrame.BorderSizePixel = 0
+ListFrame.ScrollBarThickness = 8
+
+local function blockUser(userId)
+    -- Only block if not already blocked (as Roblox stores blocking info clientside and serverside)
+    local currentlyBlocked = false
+    local success, blockedList = pcall(function() return LocalPlayer:GetBlockedUserIds() end)
+    if success and blockedList then
+        for _, bid in ipairs(blockedList) do
+            if bid == userId then currentlyBlocked = true break end
+        end
+    end
+    if not currentlyBlocked then
+        -- Try AddBlockedUser (works in most exploits!)
+        local ok, err = pcall(function()
+            LocalPlayer:AddBlockedUser(userId)
+        end)
+        return ok
+    end
+    return false
+end
+
+local function refreshList()
+    ListFrame:ClearAllChildren()
+    local y = 0
+    local success, blockedList = pcall(function() return LocalPlayer:GetBlockedUserIds() end)
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p ~= LocalPlayer then
+            local item = Instance.new("Frame")
+            item.Parent = ListFrame
+            item.Size = UDim2.new(1, 0, 0, 40)
+            item.Position = UDim2.new(0, 0, 0, y)
+            item.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+
+            local nameLabel = Instance.new("TextLabel")
+            nameLabel.Parent = item
+            nameLabel.Size = UDim2.new(0.7, 0, 1, 0)
+            nameLabel.Position = UDim2.new(0, 10, 0, 0)
+            nameLabel.Text = p.Name
+            nameLabel.BackgroundTransparency = 1
+            nameLabel.TextColor3 = Color3.new(1, 1, 1)
+            nameLabel.Font = Enum.Font.SourceSansBold
+            nameLabel.TextSize = 18
+
+            local blockBtn = Instance.new("TextButton")
+            blockBtn.Parent = item
+            blockBtn.Size = UDim2.new(0.25, 0, 0.8, 0)
+            blockBtn.Position = UDim2.new(0.72, 0, 0.1, 0)
+            blockBtn.Text = "Block"
+            blockBtn.BackgroundColor3 = Color3.fromRGB(70,70,250)
+            blockBtn.TextColor3 = Color3.new(1, 1, 1)
+            blockBtn.Font = Enum.Font.SourceSansBold
+            blockBtn.TextSize = 18
+
+            -- Check if already blocked
+            local alreadyBlocked = false
+            if success and blockedList then
+                for _, bid in ipairs(blockedList) do
+                    if bid == p.UserId then alreadyBlocked = true break end
+                end
+            end
+            if alreadyBlocked then
+                blockBtn.Text = "Blocked"
+                blockBtn.BackgroundColor3 = Color3.fromRGB(130,130,130)
+                blockBtn.Active = false
+            end
+
+            blockBtn.MouseButton1Click:Connect(function()
+                local ok = blockUser(p.UserId)
+                blockBtn.Text = "Blocked"
+                blockBtn.BackgroundColor3 = Color3.fromRGB(130,130,130)
+                blockBtn.Active = false
+            end)
+            y = y + 45
+        end
+    end
+    ListFrame.CanvasSize = UDim2.new(0, 0, 0, y)
+end
+
+Players.PlayerAdded:Connect(function() wait(1) refreshList() end)
+Players.PlayerRemoving:Connect(function() wait(1) refreshList() end)
+
+refreshList()
